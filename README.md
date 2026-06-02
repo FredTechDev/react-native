@@ -1,8 +1,8 @@
 # Kahawa Connect POS
 
-Kahawa Connect POS is an Expo SDK 56 React Native app for running a small cafe workflow. It includes a cashier POS screen, order queue, inventory tracking, simulated M-Pesa payment handling, sales ledger, and a local Node backend API.
+Kahawa Connect POS is an Expo SDK 56 React Native app for running a small cafe workflow. It includes a cashier POS screen, order queue, inventory tracking, simulated M-Pesa payment handling, sales ledger, and a local Node backend API backed by SQLite.
 
-The project is currently best understood as a functional prototype: it has working frontend screens and a backend with persisted local JSON state, but it is not yet production-ready because it does not include authentication, a real database, real M-Pesa Daraja integration, or deployment configuration.
+The project is currently best understood as a functional prototype: it has working frontend screens and a backend with persisted local SQLite state, but it is not yet production-ready because it does not include authentication, a real database, real M-Pesa Daraja integration, or deployment configuration.
 
 ## Project Status
 
@@ -11,8 +11,8 @@ The project is currently best understood as a functional prototype: it has worki
 | Expo app | Working prototype | Runs through Expo Router on mobile and web |
 | POS screen | Working prototype | Menu, cart, checkout, payment method selection |
 | Operations screen | Working prototype | Order queue, status updates, inventory, sales view |
-| Backend API | Working local backend | Node HTTP server, no external dependencies |
-| Persistence | Local JSON only | Uses `backend/data.json`; suitable for development only |
+| Backend API | Working local backend | Node HTTP server backed by SQLite |
+| Persistence | SQLite database | Uses `backend/kahawa.sqlite`; suitable for development and stronger than JSON, but still needs production hardening |
 | M-Pesa | Simulated | Confirms with mock PIN flow and generated receipt code |
 | Tests | Not implemented | TypeScript validation works, but no test suite exists |
 | Production readiness | Not ready | Needs auth, DB, real payments, logging, deployment, CI |
@@ -24,8 +24,8 @@ The project is currently best understood as a functional prototype: it has worki
 - React Native 0.85
 - Expo Router
 - TypeScript strict mode
-- Node.js backend using built-in `http`, `fs`, and `path`
-- Local JSON persistence
+- Node.js backend using built-in `http`, `path`, and `node:sqlite`
+- SQLite persistence
 
 Important Expo note: this project follows the local instruction in `AGENTS.md` to reference Expo SDK 56 documentation before code changes.
 
@@ -135,15 +135,13 @@ This frontend store is useful for demo behavior, but it is not reliable enough f
 
 File: `backend/server.js`
 
-The backend adds server-side business logic and local persistence. It stores data in:
+The backend adds server-side business logic and SQLite persistence. It stores data in:
 
 ```txt
-backend/data.json
+backend/kahawa.sqlite
 ```
 
-That file is created automatically when the API first starts.
-
-The backend is intentionally dependency-free, so it does not require Express or a database package. This makes it easy to run locally, but it should be replaced with a real database layer before production use.
+That database file is created automatically when the API first starts. The backend uses Node 22 built-in `node:sqlite`, so it does not require Express or an external SQLite package. Node currently labels `node:sqlite` as experimental, so production work should either pin an appropriate Node runtime or move to a mature database driver.
 
 ## Backend API
 
@@ -168,7 +166,7 @@ PORT=4010 npm run api
 You can override the data file:
 
 ```bash
-KAHAWA_DATA_FILE=/tmp/kahawa.json npm run api
+KAHAWA_DB_FILE=/tmp/kahawa.sqlite npm run api
 ```
 
 ### Endpoints
@@ -323,7 +321,6 @@ node --check backend/server.js
 
 ### What Does Not Exist Yet
 
-- real database
 - real Safaricom Daraja integration
 - authentication and roles
 - user accounts
@@ -341,9 +338,9 @@ node --check backend/server.js
 
    The app has a backend and API client, but the existing screens still read from local context. The next important step is to replace local store actions with API calls and refresh server state after mutations.
 
-2. Persistence is local JSON, not a real database.
+2. Persistence now uses SQLite.
 
-   JSON persistence is acceptable for prototype work, but a real POS should use SQLite, PostgreSQL, MySQL, or another durable database with transactional writes.
+   This is a real database and is a major improvement over JSON persistence. For a multi-terminal production POS, PostgreSQL or another client/server database is still preferable.
 
 3. M-Pesa is simulated.
 
@@ -370,7 +367,7 @@ node --check backend/server.js
 1. Wire `src/services/kahawaApi.ts` into `KahawaProvider` or replace the provider with API-backed state.
 2. Add loading and error states in both screens.
 3. Add backend tests for checkout, stock, cancellation, reports, and status transitions.
-4. Replace `backend/data.json` with a database.
+4. Add migration tooling and consider PostgreSQL for multi-device production use.
 5. Add authentication and staff roles.
 6. Add real M-Pesa Daraja integration.
 7. Add a `.env.example` file for API configuration.
@@ -380,4 +377,4 @@ node --check backend/server.js
 
 This project is viable as a prototype and learning project. It now has enough backend logic to map the main app actions to real endpoints and enforce the most important business rules on the server.
 
-It is not yet viable as a real cafe POS until the frontend is connected to the backend, persistence is moved to a real database, payment integration is real, and authentication plus tests are added.
+It is not yet viable as a real cafe POS until the frontend is connected to the backend, database migrations/backups are formalized, payment integration is real, and authentication plus tests are added.

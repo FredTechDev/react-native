@@ -12,7 +12,7 @@ Default base URL:
 http://localhost:4000/api
 ```
 
-The server uses `backend/data.json` for local persistence. Set `PORT` or `KAHAWA_DATA_FILE` to override the defaults.
+The server uses `backend/kahawa.sqlite` for SQLite persistence. Set `PORT` or `KAHAWA_DB_FILE` to override the defaults.
 
 ## Endpoints
 
